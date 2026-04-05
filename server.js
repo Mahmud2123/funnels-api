@@ -1,5 +1,8 @@
-require('cross-fetch/polyfill');
-
+if (!globalThis.Headers) {
+    require('cross-fetch/polyfill');
+  }
+  
+  require('dotenv').config();
 // 2. Load environment variables
 require('dotenv').config();
 "use strict";
@@ -79,7 +82,10 @@ process.on('SIGTERM', () => {
   });
 });
 
-const server = app.listen(PORT, () => {
+
+
+
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
 });
 

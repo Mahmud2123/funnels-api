@@ -24,6 +24,10 @@ exports.listProducts = async (req, res, next) => {
   }
 };
 
+
+
+
+
 /**
  * Get a single product by slug
  * GET /api/products/:slug

@@ -1,9 +1,29 @@
 
 "use strict";
 
-const { supabase } = require('../config/database');
+//const { supabase } = require('../config/database');
 const AppError = require('../utils/AppError');
+// Ensure you import supabaseAdmin from your database config
+const { supabase, supabaseAdmin } = require('../config/database');
 
+
+
+
+
+const createProduct = async (productData) => {
+  // Use supabaseAdmin instead of supabase
+  const { data, error } = await supabaseAdmin
+    .from('products')
+    .insert(productData)
+    .select();
+
+  if (error) {
+    console.error('Create Product Error:', error);
+    throw new AppError(error.message, 500);
+  }
+
+  return Array.isArray(productData) ? data : data[0];
+};
 /**
  * Get product with variants
  * @param {string} productId 
@@ -63,33 +83,30 @@ const calculatePrice = (product, variantLabel = null) => {
 /**
  * List all active products
  */
-const listProducts = async (page = 1, limit = 20) => {
+const listProducts = async (options = {}) => {
+  const { page = 1, limit = 20, includeInactive = false } = options;
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
-  const { data, error, count } = await supabase
+  let query = supabase
     .from('products')
     .select('*', { count: 'exact' })
-    .eq('is_active', true)
-    .order('created_at', { ascending: false })
-    .range(from, to);
+    .range(from, to)
+    .order('created_at', { ascending: false });
 
-  if (error) {
-    throw new AppError('Failed to fetch products', 500);
+  // If not admin, only show active products
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
   }
 
-  return {
-    data,
-    pagination: {
-      page,
-      limit,
-      total: count,
-      totalPages: Math.ceil(count / limit)
-    }
-  };
+  const { data, error, count } = await query;
+  if (error) throw new AppError('Failed to fetch products', 500);
+
+  return data; // Return the array directly as your controller expects products.length
 };
 
 module.exports = {
+  createProduct,
   getProduct,
   calculatePrice,
   listProducts
